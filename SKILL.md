@@ -43,6 +43,24 @@ description: CSDN 平台适配器——只负责"把一篇稿子变成 CSDN 上�
 | `articleId` | 填了 = 更新这篇；不填 = 新建 | 可选 |
 | `coverUrl` | 已传到图床的封面地址 | 可选 |
 | `coverArray` | 必须 `true`，`cover_images` 才用数组形式 | 可选 |
+| `creationStatement` | 创作声明，见下节；**默认 `ai`** | 可选 |
+
+### 创作声明（`creation_statement`）——AI 参与写作必须设
+
+`saveArticle` 的字段名是 **`creation_statement`**，整数：
+
+| 值 | 含义 | 对应 meta |
+|---|---|---|
+| 0 | 无声明（CSDN 默认） | `none` |
+| 1 | **部分内容由 AI 辅助生成** | `ai`（脚本默认） |
+| 2 | 内容来源于网络，整合再创作 | `web` |
+| 3 | 个人看法，仅供参考 | `opinion` |
+
+要点：
+
+- **不写这个字段就等于"无声明"**。发布弹窗界面上那行"部分内容由AI辅助生成"只是默认展示值，不点不选不会落库。
+- 我们的文章都由 AI 参与写作，`scripts/api-publish.mjs` 已**默认发 `creation_statement: 1`**；要改就在 meta 里写 `"creationStatement": "none" | "web" | "opinion"` 或直接写数字。
+- 该声明**不在文章页公开显示**（页面源码与渲染后都查不到），属于元数据；想核对只能看创作中心编辑页的「创作声明」下拉。
 
 ## 三、发布
 

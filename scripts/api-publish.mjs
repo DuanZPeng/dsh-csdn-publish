@@ -250,6 +250,19 @@ if (meta.coverUrl) {
   payload.cover_type = 1;
 }
 
+// 创作声明（saveArticle 的 creation_statement）
+//   0 = 无声明（CSDN 默认，界面上也会显示"部分内容由AI辅助生成"的占位，但**不落库**）
+//   1 = 部分内容由AI辅助生成   2 = 内容来源于网络，整合再创作   3 = 个人看法，仅供参考
+// AI 参与写作的文章一律用 1；没写这个字段线上就看不到任何声明。
+const STATEMENT_MAP = {
+  none: 0, ai: 1, ai_assisted: 1, web: 2, opinion: 3,
+};
+let statement = 0;
+const rawStatement = meta.creationStatement ?? process.env.CSDN_STATEMENT ?? 'ai';
+if (typeof rawStatement === 'number') statement = rawStatement;
+else statement = STATEMENT_MAP[String(rawStatement).toLowerCase()] ?? 0;
+payload.creation_statement = statement;
+
 const wantPublish = meta.publish === true || process.env.CSDN_PUBLISH === 'true';
 const existingId = String(meta.articleId || process.env.CSDN_ARTICLE_ID || '');
 
@@ -264,6 +277,7 @@ if (process.env.CSDN_DRY === '1') {
     htmlChars: html.length,
     column: payload.categories,
     tags: payload.tags,
+    creation_statement: payload.creation_statement,
     publish: wantPublish,
     mode: existingId ? `更新 ${existingId}` : '新建',
   });
