@@ -46,7 +46,6 @@ description: CSDN 平台适配器——只负责"把一篇稿子变成 CSDN 上�
 | `creationStatement` | 创作声明，见下节；**默认 `ai`** | 可选 |
 
 ### 创作声明（`creation_statement`）——AI 参与写作必须设
-
 `saveArticle` 的字段名是 **`creation_statement`**，整数：
 
 | 值 | 含义 | 对应 meta |
@@ -142,3 +141,39 @@ $r = curl.exe -sSL -A "Mozilla/5.0" -H "Cookie: $ck" "https://blog.csdn.net/<用
 |---|---|
 | `scripts/api-publish.mjs` | 两段式发布/更新（meta 驱动，支持 dry-run） |
 | `scripts/cover-publish.mjs` | 备选：ego 走编辑器对话框设封面 |
+
+## 九、参与创作话题（activity_id）
+
+**话题只在「从活动入口发布」时才挂得上，接口发布拿不走。**实测：先用 `editor.csdn.net/md?activity_id=<id>` 建稿、再用 `api-publish` 发布，话题页里查不到这篇文章；已发布的文章也补挂不了。
+
+正确入口是活动页卡片上的「发布文章」链接：
+
+```
+https://mp.csdn.net/edit?activity_id=<id>
+```
+
+它打开的是**创作中心富文本编辑器**（不是 md 编辑器），右侧设置面板里「参与活动 / 话题」已自动选中该话题。
+
+### 9.1 在这套富文本编辑器里发文（ego lite 实操）
+
+| 步骤 | 做法 |
+|---|---|
+| 正文 | 编辑器是 **CKEditor 的 iframe**（`iframe.cke_wysiwyg_frame` → `.cke_editable`）。用它的 API：`window.CKEDITOR.instances.editor.setData(html)`；没有 CKEDITOR 时再退回写 iframe 的 `innerHTML` |
+| Markdown→HTML | 编辑器不收 Markdown 文本。本地先转换（标题 → `<h2>/<h3>`、图片 → `<img src="CDN">`、表格 → `<table>`），再 setData |
+| 标题 | `textarea[placeholder*="请输入文章标题"]`，用原生 setter + `input` 事件；**必须在灌正文之后再设**，否则会被覆盖 |
+| 标签 | 点「添加文章标签」→ 点输入框 → `keyboard.type` → `Enter`；有话题时平台会自动带 2~3 个推荐标签 |
+| 封面 | `setInputFiles('input.el_mcm-upload__input', 封面.png)` → 预览出现后点「确认上传」 |
+| 创作声明 | 点 `.el_mcm-form-item__content`（当前显示「无声明」）→ 选「部分内容由AI辅助生成」 |
+| 摘要 | `textarea[placeholder*="摘要："]`，建议填，不填会被截正文前 256 字 |
+| 发布 | 底部「发布博客」按钮 |
+
+**两个 ego 侧的坑**：
+
+- `page.evaluate(fn, arg1, arg2)` **只透传第一个参数**，多参数要包成一个对象，否则第二个是 `undefined`（标题就会变成字符串 "undefined"）。
+- 设置面板在页面下方很远（`y≈5600`），点击前先 `window.scrollTo(0, 5000)`，再取 rect；否则坐标落在窗口外，点了没反应。
+
+### 9.2 「当前已达发文上限」
+
+点「发布博客」若弹 `.el-message-box`「提示 当前已达发文上限，可开通会员提升额度」，说明当天额度/短时限流拦住了：点弹窗**右上角 ×** 关闭，**不要**点「开通会员」。此状态下草稿会自动保存（页面底部显示「草稿已保存 HH:MM」），话题、标签、封面、声明、摘要全部保留，等额度恢复后再点一次「发布博客」即可。
+
+留意：话题草稿一旦发布过别的版本会重复，发布前先去创作中心确认草稿箱里没有同名稿。
