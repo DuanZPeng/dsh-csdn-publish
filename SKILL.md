@@ -25,8 +25,8 @@ description: CSDN 平台适配器——只负责"把一篇稿子变成 CSDN 上�
 {
   "markdown": "正文.md",
   "title": "线上标题（5~100 字）",
-  "tags": ["人工智能", "AI编程"],
-  "column": "人工智能",
+  "tags": ["MySQL", "数据库", "索引优化"],
+  "column": "数据库",
   "publish": true,
   "articleId": "173152049",
   "coverUrl": "https://i-blog.csdnimg.cn/direct/<hash>.png",
@@ -38,12 +38,14 @@ description: CSDN 平台适配器——只负责"把一篇稿子变成 CSDN 上�
 |---|---|---|
 | `markdown` | 正文文件；相对路径按 meta 所在目录解析 | ✅ |
 | `title` | CSDN 线上标题，不是正文里的 `# 一级标题` | ✅ |
-| `tags` / `column` | 标签；专栏名（不存在自动建） | 可选 |
+| `tags` / `column` | 标签；专栏名（不存在自动建）——**按当前文章的真实领域填**（前端 / 后端 / 数据库 / 运维 / 云计算 / 网络安全 / 移动开发 / 芯片 / 机器人 / AI / 职场 / 开源等） | 可选 |
 | `publish` | `true` 发布；`false`/省略 = 只存草稿 | 可选 |
 | `articleId` | 填了 = 更新这篇；不填 = 新建 | 可选 |
 | `coverUrl` | 已传到图床的封面地址 | 可选 |
 | `coverArray` | 必须 `true`，`cover_images` 才用数组形式 | 可选 |
 | `creationStatement` | 创作声明，见下节；**默认 `ai`** | 可选 |
+
+**主题不设限。** `api-publish.mjs` 不判断、也不限制文章主题——`categories` 取 `meta.column`、`tags` 取 `meta.tags`。上面的 JSON 只是格式示例（随手用了数据库主题），不要每篇都填「人工智能」；`column`、`tags` 要跟当前选题走。选题用 `topic-formula`（含热榜雷达）。
 
 ### 创作声明（`creation_statement`）——AI 参与写作必须设
 `saveArticle` 的字段名是 **`creation_statement`**，整数：
@@ -165,6 +167,7 @@ $r = curl.exe -sSL -A "Mozilla/5.0" -H "Cookie: $ck" "https://blog.csdn.net/<用
 |---|---|
 | `scripts/api-publish.mjs` | 两段式发布/更新（meta 驱动，支持 dry-run） |
 | `scripts/cover-publish.mjs` | 备选：ego 走编辑器对话框设封面 |
+| `scripts/upload-images-linux.mjs` | Linux / 140：自带 runtime + cookie 注入上传图床（见四之一） |
 
 ## 九、参与创作话题（activity_id）
 
