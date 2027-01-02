@@ -78,6 +78,30 @@ node "$env:USERPROFILE\.dsh\skills\csdn-publish\scripts\api-publish.mjs"
 - 任何一次 `saveArticle` 都会覆盖封面状态 → 顺序必须是"先正文，最后一次落库带封面"，之后不要再重跑正文发布。
 - 判断线上有没有封面：文章页 `og:image` 是否等于那个 `direct` 地址；默认的 `img-bss` 图 = 没封面。
 
+### 四之一、Linux / 140 服务器：图片上传脚本
+
+140 **没有**独立 `ego-browser` 命令，也没有 `ego-browser` 技能文档（`command -v ego-browser` 为空；`/root/.dsh/skills/` 下只有 `ego-browser-tips`）。但不用装，也不用放弃：
+
+- `headless` profile 自带 `dsh-ego-browser` 运行时（`/root/.dsh/profiles/headless/node_modules/dsh-ego-browser/runtime/ego-linux`）和 `bin/ego-chrome-wrapper.sh`；
+- 系统有 `/usr/bin/chromium`（150）；
+- `~/.dsh/csdn-cookie.txt` 里有可用的 CSDN cookie（含 UserToken）。
+
+直接跑本技能的上传脚本：
+
+```bash
+node /root/.dsh/skills/csdn-publish/scripts/upload-images-linux.mjs "/root/创作中心/xxx/配图/图1.png" ["/path/图2.png" ...]
+```
+
+输出 JSON：`{ "路径": { "ok": true, "url": "https://i-blog.csdnimg.cn/direct/xxxx.png" } }`（全部成功退出码 0，否则 1）。拿到 `url` 后填进 `正文.md` 的图片地址，或写进 `meta.json` 的 `coverUrl`（配 `coverArray: true`）。
+
+脚本做的事：拉起 headless Chromium（自动用插件 wrapper 加 `--no-sandbox`）→ 把 `~/.dsh/csdn-cookie.txt` 的 cookie 用 CDP 注入 `.csdn.net` → 打开 `editor.csdn.net/md` → 对 `input.cfw-file-input` 调 `DOM.setFileInputFiles` → 前后对比 `img.src` 取新增地址。每 3 张自动换一个新的编辑器标签页；用完默认关闭 Chromium（要保留就加 `--keep-browser`）。
+
+注意事项：
+
+- 140 上**没有** `ego-browser nodejs -e`（那是 Windows 上 ego lite 的命令）；不要照抄 Windows 写法。
+- DSH 网页端用的 `web` profile 没装 `dsh-ego-browser`，所以 140 网页端里 `ego_*` 工具是缺的；上传图片直接用上面的脚本。
+- 若自己调自带 runtime 调试：需要 `EGO_LINUX_HEADLESS=1`、`EGO_LINUX_CHROME=.../bin/ego-chrome-wrapper.sh`、`EGO_LINUX_CHROME_BIN=/usr/bin/chromium`、`EGO_LINUX_EXTRA_ARGS="--no-sandbox --disable-dev-shm-usage"`；脚本从 stdin 读，开口先 `cdp("Target.createTarget", {url})` 再 `page`（`page` 是运行时预置的 facade，没有 `setInputFiles`，上传用 `DOM.setFileInputFiles`）。
+
 ## 五、限额、草稿、定时
 
 - **日限额 3 篇**：API 的 `status=0/1` 在限额满时都会被拒（`400300001 / 400300011 / 400300013`，文案都是"今天发表文章数量已达到限制的3篇"）。
@@ -86,7 +110,7 @@ node "$env:USERPROFILE\.dsh\skills\csdn-publish\scripts\api-publish.mjs"
 
 ### 五之一、UI 全流程（已跑通，ego lite）
 
-前提：用 **ego lite**（PATH 上的 `ego-browser.exe`，命令 `ego-browser nodejs`）。**不要用 DSH 的 `ego_*` 工具**——它跑插件自带的 `runtime/ego-linux`，会拉起一个独立 Chrome（`%LOCALAPPDATA%\ego-lite-linux\profile`），没有你的 CSDN 登录态。
+前提：用 **ego lite**（Windows 上 PATH 里的 `ego-browser.exe`，命令 `ego-browser nodejs`）。**Windows 上不要用 DSH 的 `ego_*` 工具**——它跑插件自带的 `runtime/ego-linux`，会拉起一个独立 Chrome（`%LOCALAPPDATA%\ego-lite-linux\profile`），没有你的 CSDN 登录态。**Linux / 140 的做法见「四之一」**：用自带 runtime + cookie 注入的上传脚本。
 
 1. 打开草稿：`page.goto("https://editor.csdn.net/md?articleId=<id>")`
 2. 打开发布弹窗：点可见的「发布文章」（`getBoundingClientRect().width > 0`）
